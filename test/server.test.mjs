@@ -234,3 +234,10 @@ test('frontend: ikon postingan dropdown opsi, detail ada tombol bagikan', async 
   assert.match(home, /shareDetail/);
   assert.match(home, /navigator\.share/);
 });
+
+test('frontend: alert tidak ketutup pop-up upload', async () => {
+  const home = await (await fetch(base + '/')).text();
+  assert.match(home, /dialog\[open\]/); // toast dipindah ke dalam dialog terbuka
+  assert.match(home, /id="uploadError"/); // error juga tampil permanen di dalam form
+  assert.match(home, /uploadError\(data\.error/);
+});

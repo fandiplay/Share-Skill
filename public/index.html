@@ -61,7 +61,7 @@ h2{font-size:22px;margin-bottom:14px;scroll-margin-top:90px}
 .pager button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:10px 18px;font-weight:700;font-size:13px}
 .pager button:disabled{opacity:.4;cursor:not-allowed}
 .pager .pageInfo{font-size:13px;color:var(--muted);font-weight:600}
-.iconSelectRow{display:flex;gap:10px;align-items:stretch}
+.field .iconSelectRow{display:flex;gap:10px;align-items:stretch}
 .iconSelectRow select{flex:1}
 .iconPreview{width:48px;flex:none;border-radius:14px;background:linear-gradient(135deg,#fed7aa,#fb923c);display:grid;place-items:center}
 .iconPreview [data-fa] svg{width:22px;height:22px;fill:#fff}
@@ -104,6 +104,8 @@ dialog p{color:var(--muted);line-height:1.6;font-size:14px}
 .detailBody pre{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:16px;margin:16px 0;font:13px/1.65 ui-monospace,monospace}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:.25s;z-index:20}
 #toast.show{opacity:1}
+#uploadError{display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:600;line-height:1.5;margin:12px 0}
+body.dark #uploadError{background:#3b1111;border-color:#7f1d1d;color:#fca5a5}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 16px}
 @media(max-width:640px){.me .meName{display:none}}
 @media(max-width:380px){.logo{font-size:14px}.logo i{width:28px;height:28px}.icon,.iconBtn{width:34px;height:34px;font-size:15px}header{padding:6px 8px}}
@@ -179,6 +181,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 16px}
       <textarea id="fContent" maxlength="10000" placeholder="Tulis instruksi skill-nya. Pakai [kurung] untuk bagian yang diganti pengguna." required></textarea>
       <small>Maksimal 10.000 karakter. Jangan masukkan data pribadi atau rahasia.</small>
     </label>
+    <p id="uploadError" role="alert"></p>
     <div class="row">
       <button class="btn" id="submitUpload" type="submit"><span data-fa="cloud-arrow-up"></span> Publikasikan</button>
       <button class="ghost" id="cancelUpload" type="button">Batal</button>
@@ -205,8 +208,19 @@ const PAGE_SIZE = 10;
 let page = 1, selectedIcon = "fa:wand-magic-sparkles";
 
 function toast(msg){
-  $("toast").textContent = msg; $("toast").classList.add("show");
-  clearTimeout(timer); timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+  const el = $("toast");
+  // Dialog native ada di top layer: toast di body akan ketutup pop-up.
+  // Pindahkan toast ke dalam dialog yang sedang terbuka supaya tetap di atas.
+  const openDialog = document.querySelector('dialog[open]');
+  (openDialog || document.body).appendChild(el);
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(timer); timer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+function uploadError(msg){
+  const box = $("uploadError");
+  box.textContent = msg;
+  box.style.display = msg ? "block" : "none";
+  if (msg) { toast(msg); box.scrollIntoView({ block: 'nearest' }); }
 }
 function renderAuth(){
   $("authArea").innerHTML = me
@@ -278,6 +292,7 @@ function startLogin(){
 }
 function openUpload(){
   if (!me) { toast("Login dulu dengan Google buat upload"); startLogin(); return; }
+  uploadError("");
   $("uploadModal").showModal();
 }
 function showHome(push = true){
@@ -387,7 +402,7 @@ $("fImage").onchange = () => {
   $("imgPreview").style.display = "none";
   if (!file) return;
   if (file.size > MAX_IMAGE) {
-    toast("Gambar maksimal 3 MB, file kamu " + (file.size / 1048576).toFixed(1) + " MB");
+    uploadError("Gambar maksimal 3 MB, file kamu " + (file.size / 1048576).toFixed(1) + " MB. Pilih gambar yang lebih kecil.");
     $("fImage").value = "";
     return;
   }
@@ -401,6 +416,7 @@ $("fImage").onchange = () => {
 };
 $("uploadForm").onsubmit = async e => {
   e.preventDefault();
+  uploadError("");
   const btn = $("submitUpload"); btn.disabled = true;
   try {
     const r = await fetch('/api/skills', {
@@ -412,14 +428,14 @@ $("uploadForm").onsubmit = async e => {
       }),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) { toast(data.error || "Upload gagal"); return; }
+    if (!r.ok) { uploadError(data.error || "Upload gagal"); return; }
     e.target.reset(); imageData = null; $("imgPreview").style.display = "none";
     $("uploadModal").close();
     cat = "Semua"; onlyFav = false; page = 1;
     await loadSkills();
     toast("Skill kamu sudah tayang 🎉");
     showDetail(data.id);
-  } catch { toast("Upload gagal, cek koneksi"); }
+  } catch { uploadError("Upload gagal, cek koneksi lalu coba lagi."); }
   finally { btn.disabled = false; }
 };
 renderIconPick();

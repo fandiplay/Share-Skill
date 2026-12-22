@@ -84,7 +84,7 @@ sekalian pasang **gambar (maks 3 MB)** dan **link eksternal** opsional. Klik
 npm test
 ```
 
-Hasil yang benar: `pass 17`, `fail 0`.
+Hasil yang benar: `pass 18`, `fail 0`.
 
 ## Update ke versi terbaru
 
