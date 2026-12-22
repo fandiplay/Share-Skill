@@ -226,3 +226,11 @@ test('frontend: pagination 10, kategori bebas, favorit basi dibersihkan', async 
   assert.match(home, /const alive = favs\.filter/); // badge love produk terhapus dibersihkan
   assert.match(home, /POST_ICONS/);
 });
+
+test('frontend: ikon postingan dropdown opsi, detail ada tombol bagikan', async () => {
+  const home = await (await fetch(base + '/')).text();
+  assert.match(home, /<select id="fIcon">/);
+  assert.doesNotMatch(home, /iconPick/); // grid ikon yang boros tampilan sudah dibuang
+  assert.match(home, /shareDetail/);
+  assert.match(home, /navigator\.share/);
+});
