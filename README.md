@@ -29,9 +29,9 @@ npm start
 Kalau muncul `Share Skill jalan di http://localhost:3200`, buka alamat itu di browser HP
 (Chrome dll): **http://localhost:3200**
 
-Katalog langsung tampil dengan 8 skill contoh. Tombol **Masuk** akan bilang
-"Google OAuth belum dikonfigurasi" — itu normal, lanjut ke langkah berikutnya buat
-mengaktifkan login + upload.
+Katalog mulai kosong (tidak ada konten contoh bawaan). Tombol masuk (ikon panah)
+akan bilang "Google OAuth belum dikonfigurasi" — itu normal, lanjut ke langkah
+berikutnya buat mengaktifkan login + upload.
 
 Berhentikan server: tekan `Ctrl+C` di Termux.
 
@@ -70,8 +70,10 @@ Simpan di nano: `Ctrl+O`, Enter, lalu `Ctrl+X`. Jalankan lagi:
 npm start
 ```
 
-Buka http://localhost:3200 → **Masuk** → login Google → tombol **+ Upload** sekarang
-bisa dipakai buat publikasikan skill kamu.
+Buka http://localhost:3200 → tombol masuk (ikon panah) → login Google → tombol upload
+(ikon awan) sekarang bisa dipakai buat publikasikan skill kamu. Form upload bisa
+sekalian pasang **gambar (maks 3 MB)** dan **link eksternal** opsional. Klik
+**Lihat Skill** di katalog buat membuka halaman detail skill itu sendiri.
 
 > `.env` berisi secret. Jangan commit ke GitHub, jangan kirim ke siapa pun.
 > File itu sudah masuk `.gitignore`, jadi aman dari `git add .` biasa.
@@ -82,7 +84,7 @@ bisa dipakai buat publikasikan skill kamu.
 npm test
 ```
 
-Hasil yang benar: `pass 9`, `fail 0`.
+Hasil yang benar: `pass 14`, `fail 0`.
 
 ## Update ke versi terbaru
 
@@ -93,6 +95,8 @@ npm start
 ```
 
 Data kamu (user, sesi, skill) tersimpan di `data/share-skill.db` dan tidak ikut tertimpa update.
+Konten contoh bawaan versi awal (kalau database kamu dari versi lama) otomatis terhapus
+saat server start; skill upload kamu tidak disentuh.
 Mau reset total seperti baru? Hapus file itu saat server mati: `rm data/share-skill.db`.
 
 ## Masalah umum di Termux
@@ -115,7 +119,10 @@ Mau reset total seperti baru? Hapus file itu saat server mati: `rm data/share-sk
 
 ## Fitur v1
 
-- Katalog skill dari SQLite (8 skill contoh ter-seed otomatis saat DB pertama dibuat)
+- Katalog skill dari SQLite, mulai kosong tanpa konten contoh
+- Halaman detail per skill di `/skill/<id>` (bisa dibagikan link-nya)
+- Upload gambar skill maks 3 MB (JPG/PNG/WebP/GIF, tersimpan di SQLite)
+- Link eksternal opsional dari kreator (demo/repo/dokumentasi) di halaman detail
 - Cari, filter kategori, favorit (localStorage), mode gelap, salin skill
 - Login Google OAuth 2.0 (Authorization Code + PKCE, `state` + `nonce`, sesi cookie
   `HttpOnly` + `SameSite=Lax`, token sesi disimpan sebagai hash di SQLite)

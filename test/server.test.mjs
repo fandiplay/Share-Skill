@@ -1,6 +1,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, hashToken } from '../server.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// PNG 1x1 valid
+const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 
 let app, base, cookieA, cookieB;
 
@@ -24,12 +30,15 @@ before(async () => {
 });
 after(() => { app.server.close(); app.db.close(); });
 
-test('halaman utama dan katalog seed tampil', async () => {
+test('halaman utama tampil, katalog mulai kosong tanpa konten contoh', async () => {
   const home = await (await fetch(base + '/')).text();
   assert.match(home, /Share Skill/);
+  assert.match(home, /data-fa="layer-group"/); // logo Font Awesome (SVG tertanam)
   assert.match(home, /esc\(s\.title\)/); // judul dari user di-escape, anti-XSS
+  const script = home.match(/<script>([\s\S]*)<\/script>/)[1];
+  assert.doesNotThrow(() => new Function(script), 'script frontend harus valid');
   const { skills } = await (await fetch(base + '/api/skills')).json();
-  assert.equal(skills.length, 8);
+  assert.equal(skills.length, 0);
 });
 
 test('upload tanpa login ditolak 401', async () => {
@@ -47,6 +56,7 @@ test('user login bisa upload, skill tampil dengan author', async () => {
     body: JSON.stringify({
       icon: '🤖', category: 'Coding', title: '<script>alert(1)</script>',
       description: 'Skill uji dari user A', content: 'Lakukan [tugas] dengan rapi.',
+      externalUrl: 'https://example.com/demo', imageData: PNG_1PX,
     }),
   });
   assert.equal(r.status, 201);
@@ -55,6 +65,58 @@ test('user login bisa upload, skill tampil dengan author', async () => {
   assert.ok(mine, 'skill baru harus ada di katalog');
   assert.equal(mine.author, 'User A');
   assert.equal(mine.is_mine, 1);
+  assert.equal(mine.has_image, 1);
+  assert.equal(mine.external_url, 'https://example.com/demo');
+});
+
+test('halaman detail skill punya URL sendiri dan API detail', async () => {
+  const { skills } = await (await fetch(base + '/api/skills')).json();
+  const target = skills.find((s) => s.author === 'User A');
+  const page = await fetch(`${base}/skill/${target.id}`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /detailView/);
+  const detail = await (await fetch(`${base}/api/skills/${target.id}`)).json();
+  assert.equal(detail.skill.id, target.id);
+  const missing = await fetch(base + '/api/skills/999999');
+  assert.equal(missing.status, 404);
+});
+
+test('gambar skill bisa diambil, tipe dan ukurannya benar', async () => {
+  const { skills } = await (await fetch(base + '/api/skills')).json();
+  const target = skills.find((s) => s.has_image === 1);
+  const img = await fetch(`${base}/api/skills/${target.id}/image`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  const bytes = Buffer.from(await img.arrayBuffer());
+  assert.equal(bytes[0], 0x89); // magic PNG
+});
+
+test('gambar di atas 3 MB dan file bukan gambar ditolak', async () => {
+  const big = 'data:image/png;base64,' + Buffer.alloc(3 * 1024 * 1024 + 1, 0x89).toString('base64');
+  const tooBig = await fetch(base + '/api/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({ category: 'Coding', title: 'Gambar gede', description: 'deskripsi valid', content: 'isi skill valid panjang', imageData: big }),
+  });
+  assert.equal(tooBig.status, 400);
+  assert.match((await tooBig.json()).error, /3 MB/);
+
+  const fake = 'data:image/png;base64,' + Buffer.from('ini bukan gambar').toString('base64');
+  const notImage = await fetch(base + '/api/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({ category: 'Coding', title: 'Gambar palsu', description: 'deskripsi valid', content: 'isi skill valid panjang', imageData: fake }),
+  });
+  assert.equal(notImage.status, 400);
+});
+
+test('link eksternal non-http ditolak', async () => {
+  const r = await fetch(base + '/api/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({ category: 'Coding', title: 'Link jahat', description: 'deskripsi valid', content: 'isi skill valid panjang', externalUrl: 'javascript:alert(1)' }),
+  });
+  assert.equal(r.status, 400);
 });
 
 test('validasi menolak data terlalu pendek', async () => {
@@ -120,4 +182,25 @@ test('dengan konfigurasi Google, /auth/google redirect pakai PKCE + state', asyn
   } finally {
     app2.server.close(); app2.db.close();
   }
+});
+
+test('database lama: konten contoh terhapus, upload user tetap aman', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'share-skill-'));
+  const dbPath = path.join(dir, 'lama.db');
+  const ts = new Date().toISOString();
+  // Buat DB ala versi awal: ada contoh bawaan + satu upload user.
+  const app1 = createApp({ port: 0, dbPath, google: { clientId: '', clientSecret: '', redirectUri: '' } });
+  app1.db.prepare('INSERT INTO skills (user_id, icon, category, title, description, content, created_at) VALUES (NULL, ?, ?, ?, ?, ?, ?)')
+    .run('✍️', 'Konten', 'Copywriter Iklan', 'contoh lama', 'isi contoh lama', ts);
+  const u = app1.db.prepare('INSERT INTO users (google_sub, email, name, avatar, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run('sub-x', 'x@example.com', 'User X', '', ts, ts);
+  app1.db.prepare('INSERT INTO skills (user_id, icon, category, title, description, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(Number(u.lastInsertRowid), '✨', 'Bisnis', 'Iklan', 'upload user', 'isi upload user', ts);
+  app1.db.close();
+  // Server start berikutnya harus membersihkan contoh, bukan upload user.
+  const app2 = createApp({ port: 0, dbPath, google: { clientId: '', clientSecret: '', redirectUri: '' } });
+  const titles = app2.db.prepare('SELECT title FROM skills ORDER BY id').all().map((r) => r.title);
+  assert.deepEqual(titles, ['Iklan']);
+  app2.db.close();
+  fs.rmSync(dir, { recursive: true, force: true });
 });

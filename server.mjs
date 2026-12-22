@@ -21,18 +21,16 @@ function loadDotEnv(file = path.join(ROOT, '.env')) {
 loadDotEnv();
 
 const SESSION_DAYS = 30;
-const MAX_BODY = 64 * 1024;
+const MAX_BODY = 4.6 * 1024 * 1024; // cukup untuk gambar 3 MB dalam base64 + teks
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const UPLOAD_LIMIT_PER_DAY = 20;
 
-const SEED_SKILLS = [
-  ['✍️', 'Konten', 'Copywriter Iklan', 'Buat teks iklan singkat yang menjual.', 'Kamu adalah copywriter. Buat 3 variasi iklan untuk [produk] dengan target [audiens]. Sertakan judul, isi, dan ajakan bertindak.'],
-  ['📱', 'Konten', 'Ide Konten Sosmed', 'Rencana konten 7 hari yang terarah.', 'Buat kalender konten 7 hari untuk akun [niche]. Tiap hari berisi ide, hook, dan format.'],
-  ['📈', 'Bisnis', 'Analis Ide Bisnis', 'Uji kelayakan ide sebelum mulai.', 'Analisis ide bisnis berikut: [ide]. Jelaskan target pasar, risiko, pesaing, dan langkah uji coba termurah.'],
-  ['💬', 'Bisnis', 'Balasan Pelanggan', 'Balas chat pelanggan dengan ramah.', 'Balas pesan pelanggan ini dengan sopan, singkat, dan solutif: [pesan].'],
-  ['💻', 'Coding', 'Code Reviewer', 'Temukan bug dan saran perbaikan.', 'Tinjau kode berikut. Urutkan temuan dari paling penting dan beri contoh perbaikan: [kode]'],
-  ['🌐', 'Coding', 'Pembuat Landing Page', 'Rancang halaman HTML responsif.', 'Buat landing page HTML + CSS responsif untuk [produk], satu file, warna utama [warna].'],
-  ['📚', 'Belajar', 'Tutor Pribadi', 'Pahami materi sulit dengan mudah.', 'Ajari saya [topik] dari dasar. Pakai contoh sehari-hari, lalu beri 3 soal latihan.'],
-  ['📝', 'Belajar', 'Peringkas Dokumen', 'Ringkas teks panjang jadi poin inti.', 'Ringkas teks berikut menjadi 5 poin utama dan 1 kesimpulan: [teks]'],
+// Judul 8 skill contoh versi awal. Tidak di-seed lagi; daftar ini hanya untuk
+// membersihkan contoh lama dari database yang sudah terlanjur dibuat.
+// Skill upload user (user_id terisi) tidak pernah disentuh.
+const LEGACY_SEED_TITLES = [
+  'Copywriter Iklan', 'Ide Konten Sosmed', 'Analis Ide Bisnis', 'Balasan Pelanggan',
+  'Code Reviewer', 'Pembuat Landing Page', 'Tutor Pribadi', 'Peringkas Dokumen',
 ];
 
 export function hashToken(token) {
@@ -75,16 +73,22 @@ function openDb(dbPath) {
       title TEXT NOT NULL,
       description TEXT NOT NULL,
       content TEXT NOT NULL,
+      external_url TEXT NOT NULL DEFAULT '',
+      image_blob BLOB,
+      image_type TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_skills_created ON skills(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_skills_user ON skills(user_id);
   `);
-  const count = db.prepare('SELECT COUNT(*) AS n FROM skills').get().n;
-  if (count === 0) {
-    const ins = db.prepare('INSERT INTO skills (user_id, icon, category, title, description, content, created_at) VALUES (NULL, ?, ?, ?, ?, ?, ?)');
-    for (const s of SEED_SKILLS) ins.run(...s, nowIso());
-  }
+  // Migrasi database lama: tambah kolom baru kalau belum ada.
+  const cols = db.prepare('PRAGMA table_info(skills)').all().map((c) => c.name);
+  if (!cols.includes('external_url')) db.exec("ALTER TABLE skills ADD COLUMN external_url TEXT NOT NULL DEFAULT ''");
+  if (!cols.includes('image_blob')) db.exec('ALTER TABLE skills ADD COLUMN image_blob BLOB');
+  if (!cols.includes('image_type')) db.exec("ALTER TABLE skills ADD COLUMN image_type TEXT NOT NULL DEFAULT ''");
+  // Hapus konten contoh bawaan versi awal; upload user tetap aman.
+  const placeholders = LEGACY_SEED_TITLES.map(() => '?').join(',');
+  db.prepare(`DELETE FROM skills WHERE user_id IS NULL AND title IN (${placeholders})`).run(...LEGACY_SEED_TITLES);
   return db;
 }
 
@@ -97,6 +101,25 @@ function parseCookies(req) {
   return out;
 }
 
+// Gambar dikirim frontend sebagai data URL base64. Validasi ukuran (maks 3 MB),
+// tipe, dan magic bytes-nya supaya file bukan gambar tidak bisa menyamar.
+function parseImage(imageData) {
+  if (!imageData) return { blob: null, type: '' };
+  const m = typeof imageData === 'string' && imageData.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { error: 'Format gambar harus JPG, PNG, WebP, atau GIF.' };
+  const blob = Buffer.from(m[2], 'base64');
+  if (blob.length === 0) return { error: 'Gambar kosong.' };
+  if (blob.length > MAX_IMAGE_BYTES) return { error: 'Gambar maksimal 3 MB.' };
+  const type = m[1];
+  const magicOk =
+    (type === 'image/png' && blob[0] === 0x89 && blob[1] === 0x50 && blob[2] === 0x4e && blob[3] === 0x47) ||
+    (type === 'image/jpeg' && blob[0] === 0xff && blob[1] === 0xd8 && blob[2] === 0xff) ||
+    (type === 'image/gif' && blob.toString('ascii', 0, 4) === 'GIF8') ||
+    (type === 'image/webp' && blob.toString('ascii', 0, 4) === 'RIFF' && blob.toString('ascii', 8, 12) === 'WEBP');
+  if (!magicOk) return { error: 'File itu bukan gambar yang valid.' };
+  return { blob, type };
+}
+
 function validateSkill(body) {
   const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const skill = {
@@ -105,11 +128,21 @@ function validateSkill(body) {
     title: clean(body.title, 80),
     description: clean(body.description, 200),
     content: clean(body.content, 10000),
+    externalUrl: clean(body.externalUrl, 500),
   };
   if (skill.category.length < 2) return { error: 'Kategori minimal 2 karakter.' };
   if (skill.title.length < 3) return { error: 'Judul minimal 3 karakter.' };
   if (skill.description.length < 10) return { error: 'Deskripsi minimal 10 karakter.' };
   if (skill.content.length < 10) return { error: 'Isi skill minimal 10 karakter.' };
+  if (skill.externalUrl) {
+    let u;
+    try { u = new URL(skill.externalUrl); } catch { return { error: 'Link eksternal tidak valid.' }; }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return { error: 'Link eksternal harus diawali http:// atau https://' };
+    skill.externalUrl = u.toString();
+  }
+  const image = parseImage(body.imageData);
+  if (image.error) return { error: image.error };
+  skill.image = image; // { blob, type } atau { blob: null, type: '' }
   return { skill };
 }
 
@@ -220,7 +253,7 @@ export function createApp(options = {}) {
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
       "font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'");
     try {
-      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || /^\/skill\/\d+$/.test(url.pathname))) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         return res.end(indexHtml);
       }
@@ -233,13 +266,36 @@ export function createApp(options = {}) {
       if (req.method === 'GET' && url.pathname === '/api/skills') {
         const me = currentUser(req);
         const rows = db.prepare(`
-          SELECT s.id, s.icon, s.category, s.title, s.description, s.content, s.created_at,
+          SELECT s.id, s.icon, s.category, s.title, s.description, s.content, s.external_url, s.created_at,
+                 CASE WHEN s.image_blob IS NOT NULL THEN 1 ELSE 0 END AS has_image,
                  u.name AS author, u.avatar AS author_avatar,
                  CASE WHEN s.user_id IS NOT NULL AND s.user_id = ? THEN 1 ELSE 0 END AS is_mine
           FROM skills s LEFT JOIN users u ON u.id = s.user_id
           ORDER BY s.id DESC LIMIT 500
         `).all(me?.id ?? -1);
         return sendJson(res, 200, { skills: rows });
+      }
+
+      const detailMatch = url.pathname.match(/^\/api\/skills\/(\d+)$/);
+      if (req.method === 'GET' && detailMatch) {
+        const me = currentUser(req);
+        const row = db.prepare(`
+          SELECT s.id, s.icon, s.category, s.title, s.description, s.content, s.external_url, s.created_at,
+                 CASE WHEN s.image_blob IS NOT NULL THEN 1 ELSE 0 END AS has_image,
+                 u.name AS author, u.avatar AS author_avatar,
+                 CASE WHEN s.user_id IS NOT NULL AND s.user_id = ? THEN 1 ELSE 0 END AS is_mine
+          FROM skills s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?
+        `).get(me?.id ?? -1, Number(detailMatch[1]));
+        if (!row) return sendJson(res, 404, { error: 'Skill tidak ditemukan.' });
+        return sendJson(res, 200, { skill: row });
+      }
+
+      const imageMatch = url.pathname.match(/^\/api\/skills\/(\d+)\/image$/);
+      if (req.method === 'GET' && imageMatch) {
+        const row = db.prepare('SELECT image_blob, image_type FROM skills WHERE id = ?').get(Number(imageMatch[1]));
+        if (!row || !row.image_blob) return sendJson(res, 404, { error: 'Gambar tidak ditemukan.' });
+        res.writeHead(200, { 'Content-Type': row.image_type, 'Cache-Control': 'public, max-age=86400', 'Content-Length': row.image_blob.length });
+        return res.end(Buffer.from(row.image_blob));
       }
 
       if (req.method === 'POST' && url.pathname === '/api/skills') {
@@ -255,8 +311,9 @@ export function createApp(options = {}) {
         const today = db.prepare('SELECT COUNT(*) AS n FROM skills WHERE user_id = ? AND created_at > ?').get(me.id, since).n;
         if (today >= UPLOAD_LIMIT_PER_DAY) return sendJson(res, 429, { error: `Batas ${UPLOAD_LIMIT_PER_DAY} upload per hari tercapai.` });
         const info = db.prepare(
-          'INSERT INTO skills (user_id, icon, category, title, description, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-        ).run(me.id, skill.icon, skill.category, skill.title, skill.description, skill.content, nowIso());
+          'INSERT INTO skills (user_id, icon, category, title, description, content, external_url, image_blob, image_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).run(me.id, skill.icon, skill.category, skill.title, skill.description, skill.content,
+          skill.externalUrl, skill.image.blob, skill.image.type, nowIso());
         return sendJson(res, 201, { id: Number(info.lastInsertRowid) });
       }
 
