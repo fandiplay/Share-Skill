@@ -153,8 +153,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 16px}
   <p>Skill kamu langsung tampil di katalog dengan nama kamu sebagai pembuat.</p>
   <form id="uploadForm">
     <label class="field"><span>Kategori</span>
-      <input id="fCategory" maxlength="30" placeholder="Tulis kategori sendiri, contoh: Konten" required>
-      <small>Bebas bikin kategori baru, tidak harus pilih yang sudah ada.</small>
+      <select id="fCategorySelect" aria-label="Pilih kategori">
+        <option>Konten</option>
+        <option>Bisnis</option>
+        <option>Coding</option>
+        <option>Belajar</option>
+      </select>
+      <small>Kategori hanya bisa dipilih dari bawaan, tidak bisa buat kategori baru.</small>
     </label>
     <label class="field"><span>Ikon postingan (Font Awesome)</span>
       <span class="iconSelectRow">
@@ -258,7 +263,7 @@ function render(){
   $("count").textContent = favs.filter(id => skills.some(s => s.id === id)).length || "";
   $("favBtn").style.color = onlyFav ? "var(--o)" : "";
   $("favBtn").querySelector("[data-fa]").innerHTML = ICONS[onlyFav ? "heart" : "heart-regular"];
-  const cats = [...new Set(skills.map(s => s.category))];
+  const cats = [...new Set(skills.map(s => s.category))].sort();
   $("chips").innerHTML = ["Semua", ...cats]
     .map(c => `<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
   $("grid").innerHTML = pageList.map(s => `
@@ -422,7 +427,7 @@ $("uploadForm").onsubmit = async e => {
     const r = await fetch('/api/skills', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        icon: selectedIcon, category: $("fCategory").value, title: $("fTitle").value,
+        icon: selectedIcon, category: $("fCategorySelect").value, title: $("fTitle").value,
         description: $("fDesc").value, content: $("fContent").value,
         externalUrl: $("fExternal").value, imageData,
       }),

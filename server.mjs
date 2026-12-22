@@ -25,6 +25,8 @@ const MAX_BODY = 4.6 * 1024 * 1024; // cukup untuk gambar 3 MB dalam base64 + te
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const UPLOAD_LIMIT_PER_DAY = 20;
 // Ikon postingan wajib Font Awesome dari daftar ini (disimpan sebagai "fa:<nama>").
+// Kategori tetap bawaan: user hanya boleh memilih, tidak bisa buat kategori baru.
+const CATEGORIES = new Set(['Konten', 'Bisnis', 'Coding', 'Belajar']);
 const POST_ICONS = new Set(["wand-magic-sparkles", "pen", "mobile-screen", "chart-line", "comments", "code", "globe", "book-open", "file-lines", "palette", "clapperboard", "robot", "money-bill-wave", "heart-pulse", "scale-balanced", "bolt", "star", "camera", "music", "gamepad", "graduation-cap", "briefcase", "cart-shopping", "lightbulb"]);
 
 // Judul 8 skill contoh versi awal. Tidak di-seed lagi; daftar ini hanya untuk
@@ -135,7 +137,7 @@ function validateSkill(body) {
   if (!skill.icon.startsWith('fa:') || !POST_ICONS.has(skill.icon.slice(3))) {
     return { error: 'Ikon postingan wajib dipilih dari ikon Font Awesome.' };
   }
-  if (skill.category.length < 2) return { error: 'Kategori minimal 2 karakter.' };
+  if (!CATEGORIES.has(skill.category)) return { error: 'Kategori harus dipilih dari bawaan: Konten, Bisnis, Coding, atau Belajar.' };
   if (skill.title.length < 3) return { error: 'Judul minimal 3 karakter.' };
   if (skill.description.length < 10) return { error: 'Deskripsi minimal 10 karakter.' };
   if (skill.content.length < 10) return { error: 'Isi skill minimal 10 karakter.' };
@@ -259,7 +261,7 @@ export function createApp(options = {}) {
       "font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'");
     try {
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || /^\/skill\/\d+$/.test(url.pathname))) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(indexHtml);
       }
       if (req.method === 'GET' && url.pathname === '/healthz') return sendJson(res, 200, { ok: true, googleConfigured });

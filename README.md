@@ -84,7 +84,7 @@ sekalian pasang **gambar (maks 3 MB)** dan **link eksternal** opsional. Klik
 npm test
 ```
 
-Hasil yang benar: `pass 18`, `fail 0`.
+Hasil yang benar: `pass 20`, `fail 0`.
 
 ## Update ke versi terbaru
 
@@ -125,7 +125,7 @@ Mau reset total seperti baru? Hapus file itu saat server mati: `rm data/share-sk
 - Link eksternal opsional dari kreator (demo/repo/dokumentasi) di halaman detail
 - Cari, filter kategori, favorit (localStorage), mode gelap, salin skill
 - Katalog maks 10 skill per halaman, ada tombol Prev/Next
-- Kategori bebas ditulis kreator (bisa bikin kategori baru)
+- Kategori hanya bisa dipilih dari bawaan (Konten, Bisnis, Coding, Belajar), tidak bisa buat kategori baru
 - Ikon postingan wajib Font Awesome (dipilih dari dropdown opsi saat upload)
 - Tombol Bagikan di halaman detail (share bawaan HP, atau salin link)
 - Login Google OAuth 2.0 (Authorization Code + PKCE, `state` + `nonce`, sesi cookie

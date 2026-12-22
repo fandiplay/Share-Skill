@@ -54,7 +54,7 @@ test('user login bisa upload, skill tampil dengan author', async () => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
     body: JSON.stringify({
-      icon: 'fa:robot', category: 'Kategori Custom Saya', title: '<script>alert(1)</script>',
+      icon: 'fa:robot', category: 'Bisnis', title: '<script>alert(1)</script>',
       description: 'Skill uji dari user A', content: 'Lakukan [tugas] dengan rapi.',
       externalUrl: 'https://example.com/demo', imageData: PNG_1PX,
     }),
@@ -67,7 +67,7 @@ test('user login bisa upload, skill tampil dengan author', async () => {
   assert.equal(mine.is_mine, 1);
   assert.equal(mine.has_image, 1);
   assert.equal(mine.external_url, 'https://example.com/demo');
-  assert.equal(mine.category, 'Kategori Custom Saya');
+  assert.equal(mine.category, 'Bisnis');
   assert.equal(mine.icon, 'fa:robot');
 });
 
@@ -222,7 +222,8 @@ test('frontend: pagination 10, kategori bebas, favorit basi dibersihkan', async 
   const home = await (await fetch(base + '/')).text();
   assert.match(home, /const PAGE_SIZE = 10/);
   assert.match(home, /pageNext/);
-  assert.doesNotMatch(home, /list="catList"/); // kategori tidak dikunci datalist
+  assert.doesNotMatch(home, /fCategoryNew/); // tidak ada kolom buat kategori baru
+  assert.match(home, /<option>Konten<\/option>/); // hanya kategori bawaan
   assert.match(home, /const alive = favs\.filter/); // badge love produk terhapus dibersihkan
   assert.match(home, /POST_ICONS/);
 });
@@ -240,4 +241,19 @@ test('frontend: alert tidak ketutup pop-up upload', async () => {
   assert.match(home, /dialog\[open\]/); // toast dipindah ke dalam dialog terbuka
   assert.match(home, /id="uploadError"/); // error juga tampil permanen di dalam form
   assert.match(home, /uploadError\(data\.error/);
+});
+
+test('halaman tidak di-cache, versi baru langsung kepakai setelah update', async () => {
+  const r = await fetch(base + '/');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});
+
+test('kategori custom ditolak server, hanya bawaan yang diterima', async () => {
+  const r = await fetch(base + '/api/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({ icon: 'fa:robot', category: 'Kategori Karangan', title: 'Kategori custom', description: 'deskripsi valid', content: 'isi skill valid panjang' }),
+  });
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).error, /bawaan/);
 });
