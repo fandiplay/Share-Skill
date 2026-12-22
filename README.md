@@ -84,7 +84,7 @@ sekalian pasang **gambar (maks 3 MB)** dan **link eksternal** opsional. Klik
 npm test
 ```
 
-Hasil yang benar: `pass 20`, `fail 0`.
+Hasil yang benar: `pass 22`, `fail 0`.
 
 ## Update ke versi terbaru
 
@@ -131,10 +131,10 @@ Mau reset total seperti baru? Hapus file itu saat server mati: `rm data/share-sk
 - Login Google OAuth 2.0 (Authorization Code + PKCE, `state` + `nonce`, sesi cookie
   `HttpOnly` + `SameSite=Lax`, token sesi disimpan sebagai hash di SQLite)
 - Upload skill khusus user login, tampil dengan nama + avatar pembuat
-- Hapus skill sendiri (skill orang lain tidak bisa dihapus)
+- Edit & hapus skill sendiri dari halaman detail (skill orang lain tidak bisa diubah/dihapus)
 - Anti-XSS (semua data user di-escape), cek Origin untuk POST/DELETE, batas 20 upload/hari/user
 
-Belum ada (sengaja, biar v1 fokus): edit skill, rating/komentar, moderasi/admin, upload file/gambar.
+Belum ada (sengaja, biar v1 fokus): rating/komentar, moderasi/admin.
 
 ## Struktur
 

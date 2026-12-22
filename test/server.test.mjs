@@ -257,3 +257,60 @@ test('kategori custom ditolak server, hanya bawaan yang diterima', async () => {
   assert.equal(r.status, 400);
   assert.match((await r.json()).error, /bawaan/);
 });
+
+test('pemilik bisa edit postingannya, orang lain tidak', async () => {
+  const created = await fetch(base + '/api/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({
+      icon: 'fa:robot', category: 'Bisnis', title: 'Sebelum Edit',
+      description: 'Deskripsi sebelum edit', content: 'Isi sebelum edit yang valid',
+      imageData: PNG_1PX,
+    }),
+  });
+  assert.equal(created.status, 201);
+  const id = (await created.json()).id;
+  const payload = {
+    icon: 'fa:code', category: 'Coding', title: 'Judul Hasil Edit',
+    description: 'Deskripsi hasil edit', content: 'Isi hasil edit yang valid',
+    externalUrl: 'https://example.com/edit',
+  };
+  const unauth = await fetch(`${base}/api/skills/${id}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: base },
+    body: JSON.stringify(payload),
+  });
+  assert.equal(unauth.status, 401);
+  const cookieC = makeUser(app.db, 'sub-c', 'c@example.com', 'User C');
+  const forbidden = await fetch(`${base}/api/skills/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieC, Origin: base },
+    body: JSON.stringify(payload),
+  });
+  assert.equal(forbidden.status, 403);
+  const ok = await fetch(`${base}/api/skills/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify(payload),
+  });
+  assert.equal(ok.status, 200);
+  const detail = await (await fetch(`${base}/api/skills/${id}`)).json();
+  assert.equal(detail.skill.title, 'Judul Hasil Edit');
+  assert.equal(detail.skill.category, 'Coding');
+  assert.equal(detail.skill.icon, 'fa:code');
+  assert.equal(detail.skill.has_image, 1); // gambar lama dipertahankan
+  const removed = await fetch(`${base}/api/skills/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+    body: JSON.stringify({ ...payload, removeImage: true }),
+  });
+  assert.equal(removed.status, 200);
+  const after = await (await fetch(`${base}/api/skills/${id}`)).json();
+  assert.equal(after.skill.has_image, 0);
+});
+
+test('frontend: tombol edit di detail pemilik', async () => {
+  const home = await (await fetch(base + '/')).text();
+  assert.match(home, /editDetail/);
+  assert.match(home, /openEdit/);
+  assert.match(home, /method: editingId \? 'PUT' : 'POST'/);
+});

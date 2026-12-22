@@ -324,6 +324,31 @@ export function createApp(options = {}) {
         return sendJson(res, 201, { id: Number(info.lastInsertRowid) });
       }
 
+      const editMatch = url.pathname.match(/^\/api\/skills\/(\d+)$/);
+      if (req.method === 'PUT' && editMatch) {
+        if (!originOk(req)) return sendJson(res, 403, { error: 'Origin tidak valid.' });
+        const me = currentUser(req);
+        if (!me) return sendJson(res, 401, { error: 'Login dulu dengan Google untuk edit skill.' });
+        const existing = db.prepare('SELECT user_id, image_blob, image_type FROM skills WHERE id = ?').get(Number(editMatch[1]));
+        if (!existing) return sendJson(res, 404, { error: 'Skill tidak ditemukan.' });
+        if (existing.user_id !== me.id) return sendJson(res, 403, { error: 'Ini bukan skill kamu, tidak bisa diedit.' });
+        let body;
+        try { body = await readJson(req); }
+        catch (e) { return sendJson(res, e.message === 'too-large' ? 413 : 400, { error: 'Data tidak valid / terlalu besar.' }); }
+        const { skill, error } = validateSkill(body || {});
+        if (error) return sendJson(res, 400, { error });
+        // Gambar: pakai yang baru kalau diupload, hapus kalau diminta, selain itu pertahankan lama.
+        let imageBlob = existing.image_blob, imageType = existing.image_type;
+        if (skill.image.blob) { imageBlob = skill.image.blob; imageType = skill.image.type; }
+        else if (body.removeImage) { imageBlob = null; imageType = ''; }
+        db.prepare(`
+          UPDATE skills SET icon = ?, category = ?, title = ?, description = ?, content = ?,
+            external_url = ?, image_blob = ?, image_type = ? WHERE id = ?
+        `).run(skill.icon, skill.category, skill.title, skill.description, skill.content,
+          skill.externalUrl, imageBlob, imageType, Number(editMatch[1]));
+        return sendJson(res, 200, { id: Number(editMatch[1]) });
+      }
+
       const delMatch = url.pathname.match(/^\/api\/skills\/(\d+)$/);
       if (req.method === 'DELETE' && delMatch) {
         if (!originOk(req)) return sendJson(res, 403, { error: 'Origin tidak valid.' });
