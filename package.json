@@ -1,0 +1,1 @@
+{"description":"Share Skill — komunitas berbagi skill AI. Login Google OAuth, upload skill, SQLite.","engines":{"node":">=22.13"},"name":"share-skill","private":true,"scripts":{"start":"node --experimental-sqlite server.mjs","test":"node --experimental-sqlite --test"},"type":"module","version":"1.0.0"}

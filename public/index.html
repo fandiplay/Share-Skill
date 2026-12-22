@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share Skill - Skill AI Terbuka & Berkualitas</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#ea580c;--o2:#f97316;--bg:#f3f4f8;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e8ebf1;--soft:#fff1e6}
+body.dark{--bg:#0b1120;--card:#151e31;--text:#f1f5f9;--muted:#94a3b8;--line:#263149;--soft:#3a2314}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);padding:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:1040px;margin:auto}
+header{position:sticky;top:10px;z-index:10;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 14px;box-shadow:0 6px 20px #0f172a0d}
+.logo{display:flex;align-items:center;gap:9px;margin-right:auto;font-weight:800;font-size:17px;white-space:nowrap;text-decoration:none;color:inherit}
+.logo i{width:32px;height:32px;border-radius:9px;background:var(--o);display:grid;place-items:center}
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;position:relative;flex:none}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:0;right:0;min-width:16px;height:16px;border-radius:9px;background:var(--o);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.badge:empty{display:none}
+.login{background:#0f172a;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:99px;white-space:nowrap}
+body.dark .login{background:var(--o)}
+.uploadBtn{background:var(--o);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:99px;white-space:nowrap}
+.uploadBtn:hover{background:#c2410c}
+.me{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;white-space:nowrap}
+.me img{width:30px;height:30px;border-radius:50%}
+nav{display:none;position:absolute;right:0;top:calc(100% + 8px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;min-width:190px;box-shadow:0 12px 30px #0f172a26}
+nav.open{display:block}
+nav a{display:block;padding:11px 14px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600;font-size:14px}
+nav a:hover{background:var(--soft)}
+.search{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:15px 18px;margin-top:12px}
+.search input{border:0;outline:0;background:none;width:100%}
+.search:focus-within{border-color:var(--o2)}
+.hero{text-align:center;padding:52px 8px 44px;background:radial-gradient(ellipse at top,#f9731626,transparent 70%)}
+.pill{display:inline-block;background:var(--card);border:1px solid var(--line);color:var(--o);font-weight:700;font-size:13px;padding:10px 20px;border-radius:99px;box-shadow:0 6px 18px #ea580c1f}
+h1{font-size:clamp(34px,9vw,64px);line-height:1.15;font-weight:800;letter-spacing:-1.5px;margin:26px auto 18px;max-width:760px;background:linear-gradient(100deg,#c2410c,#f97316,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+.hero p{color:var(--muted);line-height:1.6;max-width:460px;margin:auto}
+h2{font-size:22px;margin-bottom:14px;scroll-margin-top:90px}
+#katalog{scroll-margin-top:80px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--o);border-color:var(--o);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.thumb{aspect-ratio:4/3;display:grid;place-items:center;font-size:46px;background:linear-gradient(135deg,#fed7aa,#fb923c)}
+.fav{position:absolute;top:8px;right:8px;background:var(--card)}
+.fav.on svg{fill:var(--o);stroke:var(--o)}
+.body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cat{font-size:11px;font-weight:700;color:var(--o);text-transform:uppercase}
+.card h3{font-size:14px;line-height:1.35}
+.desc{font-size:12px;color:var(--muted);line-height:1.5;flex:1}
+.author{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.author img{width:16px;height:16px;border-radius:50%}
+.price{font-weight:800;color:var(--o)}
+.btn{background:var(--o);color:#fff;font-weight:700;font-size:13px;padding:10px;border-radius:99px}
+.btn:hover{background:#c2410c}
+.btn:disabled{opacity:.6;cursor:wait}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px}
+dialog{margin:auto;border:0;border-radius:24px;padding:24px;width:min(92vw,440px);background:var(--card);color:var(--text);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog h3{margin:8px 0}
+dialog p{color:var(--muted);line-height:1.6;font-size:14px}
+dialog pre{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px;margin:14px 0;font:13px/1.6 ui-monospace,monospace;max-height:40vh;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}
+.ghost{border:1px solid var(--line);border-radius:99px;padding:10px 20px;font-weight:700;font-size:13px}
+.danger{border:1px solid #fecaca;color:#dc2626;border-radius:99px;padding:10px 16px;font-weight:700;font-size:13px}
+.field{display:block;margin:12px 0;text-align:left}
+.field span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:var(--bg);outline:0}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--o2)}
+.field textarea{min-height:130px;resize:vertical;line-height:1.55}
+.field small{color:var(--muted);font-size:11px}
+.two{display:grid;grid-template-columns:96px 1fr;gap:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+#toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0 16px}
+@media(max-width:560px){.me .meName{display:none}}
+@media(max-width:380px){.logo{font-size:15px}.login,.uploadBtn{padding:9px 12px;font-size:13px}.icon{width:32px}header{gap:2px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#"><i><svg viewBox="0 0 24 24" style="width:17px"><path d="M12 6l7 12H5z" fill="#fff" stroke="#fff"/></svg></i>Share Skill</a>
+    <button class="icon" id="favBtn" aria-label="Favorit"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.500 4.500 0 0 1 20 9c0 6.1-8 11-8 11z"/></svg><span class="badge" id="count"></span></button>
+    <button class="icon" id="theme" aria-label="Mode gelap"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg></button>
+    <button class="uploadBtn" id="uploadBtn">+ Upload</button>
+    <span id="authArea"><button class="login" id="login">Masuk</button></span>
+    <button class="icon" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav id="menu"><a href="#">Beranda</a><a href="#katalog">Katalog Skill</a><a href="#" id="menuUpload">Upload Skill</a></nav>
+  </header>
+
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Cari skill..."></label>
+
+  <section class="hero">
+    <span class="pill">✨ Koleksi Skill AI 2026</span>
+    <h1>Share Skill AI Secara Terbuka &amp; Berkualitas</h1>
+    <p>Tempat berbagi skill AI siap pakai untuk kerja, belajar, dan bisnis. Login dengan Google, lalu bagikan skill kamu.</p>
+  </section>
+
+  <main id="katalog">
+    <h2 id="title">Katalog Skill</h2>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"><p class="empty">Memuat skill...</p></div>
+  </main>
+  <footer>© 2026 Share Skill</footer>
+</div>
+
+<dialog id="modal">
+  <span class="cat" id="mCat"></span>
+  <h3 id="mName"></h3>
+  <p id="mDesc"></p>
+  <p class="author" id="mAuthor" style="margin-top:8px"></p>
+  <pre id="mPrompt"></pre>
+  <div class="row">
+    <button class="btn" id="copy">Salin Skill</button>
+    <button class="danger" id="deleteSkill" hidden>Hapus</button>
+    <button class="ghost" id="close">Tutup</button>
+  </div>
+</dialog>
+
+<dialog id="uploadModal">
+  <h3>Upload Skill AI</h3>
+  <p>Skill kamu langsung tampil di katalog dengan nama kamu sebagai pembuat.</p>
+  <form id="uploadForm">
+    <div class="two">
+      <label class="field"><span>Ikon</span>
+        <select id="fIcon">
+          <option>✨</option><option>✍️</option><option>📱</option><option>📈</option><option>💬</option>
+          <option>💻</option><option>🌐</option><option>📚</option><option>📝</option><option>🎨</option>
+          <option>🎬</option><option>🤖</option><option>💰</option><option>🏥</option><option>⚖️</option>
+        </select>
+      </label>
+      <label class="field"><span>Kategori</span>
+        <input id="fCategory" list="catList" maxlength="30" placeholder="Konten / Coding / ..." required>
+        <datalist id="catList"></datalist>
+      </label>
+    </div>
+    <label class="field"><span>Judul skill</span>
+      <input id="fTitle" maxlength="80" placeholder="Contoh: Copywriter Iklan" required>
+    </label>
+    <label class="field"><span>Deskripsi singkat</span>
+      <input id="fDesc" maxlength="200" placeholder="Skill ini membantu apa?" required>
+    </label>
+    <label class="field"><span>Isi skill / prompt</span>
+      <textarea id="fContent" maxlength="10000" placeholder="Tulis instruksi skill-nya. Pakai [kurung] untuk bagian yang diganti pengguna." required></textarea>
+      <small>Maksimal 10.000 karakter. Jangan masukkan data pribadi atau rahasia.</small>
+    </label>
+    <div class="row">
+      <button class="btn" id="submitUpload" type="submit">Publikasikan</button>
+      <button class="ghost" id="cancelUpload" type="button">Batal</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+// Semua data dari user WAJIB lewat sini sebelum masuk innerHTML (anti-XSS).
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+let skills = [], me = null, googleConfigured = false;
+let favs = load("favs", []), cat = "Semua", onlyFav = false, timer, openId = null;
+const heart = '<svg viewBox="0 0 24 24">' + $("favBtn").querySelector("path").outerHTML + '</svg>';
+
+function toast(msg){
+  $("toast").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(timer); timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+}
+function renderAuth(){
+  $("authArea").innerHTML = me
+    ? `<span class="me">${me.avatar ? `<img src="${esc(me.avatar)}" alt="">` : ''}<span class="meName">${esc(me.name)}</span><button class="ghost" id="logout" style="padding:8px 14px">Keluar</button></span>`
+    : '<button class="login" id="login">Masuk</button>';
+}
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = skills.filter(s =>
+    (cat === "Semua" || s.category === cat) && (!onlyFav || favs.includes(s.id)) &&
+    (s.title + s.description + s.category + (s.author || '')).toLowerCase().includes(q));
+  $("title").textContent = onlyFav ? "Skill Favorit" : "Katalog Skill";
+  $("count").textContent = favs.length || "";
+  $("favBtn").style.color = onlyFav ? "var(--o)" : "";
+  const cats = [...new Set(skills.map(s => s.category))];
+  $("chips").innerHTML = ["Semua", ...cats]
+    .map(c => `<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  $("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+  $("grid").innerHTML = list.map(s => `
+    <article class="card">
+      <div class="thumb">${esc(s.icon)}</div>
+      <button class="icon fav ${favs.includes(s.id)?"on":""}" data-fav="${s.id}" aria-label="Favoritkan">${heart}</button>
+      <div class="body"><span class="cat">${esc(s.category)}</span><h3>${esc(s.title)}</h3><p class="desc">${esc(s.description)}</p>
+      <span class="author">${s.author_avatar ? `<img src="${esc(s.author_avatar)}" alt="">` : ''}${esc(s.author || 'Share Skill')}${s.is_mine ? ' · punya kamu' : ''}</span>
+      <span class="price">Gratis</span><button class="btn" data-open="${s.id}">Lihat Skill</button></div>
+    </article>`).join("") || '<p class="empty">Belum ada skill yang cocok.</p>';
+}
+async function loadSkills(){
+  const r = await fetch('/api/skills');
+  if (!r.ok) throw new Error('load');
+  skills = (await r.json()).skills;
+  render();
+}
+function startLogin(){
+  if (!googleConfigured) { toast("Google OAuth belum dikonfigurasi di server"); return; }
+  location.href = '/auth/google';
+}
+function openUpload(){
+  if (!me) { toast("Login dulu dengan Google buat upload"); startLogin(); return; }
+  $("uploadModal").showModal();
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!e.target.closest("#menuBtn")) $("menu").classList.remove("open");
+  if (!b) return;
+  if (b.id === 'login') startLogin();
+  if (b.id === 'logout') {
+    await fetch('/auth/logout', { method: 'POST' });
+    me = null; renderAuth(); await loadSkills(); toast("Sudah keluar");
+  }
+  if (b.dataset.cat) { cat = b.dataset.cat; render(); }
+  if (b.dataset.fav) { const i = +b.dataset.fav; favs = favs.includes(i) ? favs.filter(x => x !== i) : [...favs,i]; save("favs",favs); render(); }
+  if (b.dataset.open) {
+    const s = skills.find(x => x.id === +b.dataset.open); if (!s) return;
+    openId = s.id;
+    $("mCat").textContent = s.category; $("mName").textContent = s.title;
+    $("mDesc").textContent = s.description; $("mPrompt").textContent = s.content;
+    $("mAuthor").textContent = 'Oleh ' + (s.author || 'Share Skill');
+    $("deleteSkill").hidden = !s.is_mine;
+    $("modal").showModal();
+  }
+});
+$("q").oninput = render;
+$("favBtn").onclick = () => { onlyFav = !onlyFav; render(); $("katalog").scrollIntoView(); };
+$("menuBtn").onclick = () => $("menu").classList.toggle("open");
+$("theme").onclick = () => save("dark", document.body.classList.toggle("dark"));
+$("uploadBtn").onclick = openUpload;
+$("menuUpload").onclick = e => { e.preventDefault(); openUpload(); };
+$("close").onclick = () => $("modal").close();
+$("cancelUpload").onclick = () => $("uploadModal").close();
+$("copy").onclick = async () => {
+  let ok = true;
+  try { await navigator.clipboard.writeText($("mPrompt").textContent) } catch { ok = false }
+  $("modal").close(); toast(ok ? "Skill berhasil disalin" : "Salin manual dari kotak skill");
+};
+$("deleteSkill").onclick = async () => {
+  if (!confirm("Hapus skill ini permanen?")) return;
+  const r = await fetch('/api/skills/' + openId, { method: 'DELETE' });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(data.error || "Gagal menghapus"); return; }
+  $("modal").close(); await loadSkills(); toast("Skill dihapus");
+};
+$("uploadForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("submitUpload"); btn.disabled = true; btn.textContent = "Mempublikasikan...";
+  try {
+    const r = await fetch('/api/skills', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        icon: $("fIcon").value, category: $("fCategory").value, title: $("fTitle").value,
+        description: $("fDesc").value, content: $("fContent").value,
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(data.error || "Upload gagal"); return; }
+    e.target.reset(); $("uploadModal").close();
+    cat = "Semua"; onlyFav = false;
+    await loadSkills(); $("katalog").scrollIntoView();
+    toast("Skill kamu sudah tayang 🎉");
+  } catch { toast("Upload gagal, cek koneksi"); }
+  finally { btn.disabled = false; btn.textContent = "Publikasikan"; }
+};
+if (load("dark", false)) document.body.classList.add("dark");
+(async () => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('login') === 'success') toast("Login berhasil, selamat datang!");
+  if (params.get('login_error')) toast(params.get('login_error'));
+  if (params.has('login') || params.has('login_error')) history.replaceState(null, '', location.pathname);
+  try {
+    const r = await fetch('/api/me');
+    const data = await r.json();
+    me = data.user; googleConfigured = data.googleConfigured;
+    renderAuth();
+    await loadSkills();
+  } catch { $("grid").innerHTML = '<p class="empty">Gagal memuat katalog. Refresh halaman.</p>'; }
+})();
+</script>
+</body>
+</html>
