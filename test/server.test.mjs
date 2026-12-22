@@ -54,7 +54,7 @@ test('user login bisa upload, skill tampil dengan author', async () => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
     body: JSON.stringify({
-      icon: '🤖', category: 'Coding', title: '<script>alert(1)</script>',
+      icon: 'fa:robot', category: 'Kategori Custom Saya', title: '<script>alert(1)</script>',
       description: 'Skill uji dari user A', content: 'Lakukan [tugas] dengan rapi.',
       externalUrl: 'https://example.com/demo', imageData: PNG_1PX,
     }),
@@ -67,6 +67,8 @@ test('user login bisa upload, skill tampil dengan author', async () => {
   assert.equal(mine.is_mine, 1);
   assert.equal(mine.has_image, 1);
   assert.equal(mine.external_url, 'https://example.com/demo');
+  assert.equal(mine.category, 'Kategori Custom Saya');
+  assert.equal(mine.icon, 'fa:robot');
 });
 
 test('halaman detail skill punya URL sendiri dan API detail', async () => {
@@ -203,4 +205,24 @@ test('database lama: konten contoh terhapus, upload user tetap aman', async () =
   assert.deepEqual(titles, ['Iklan']);
   app2.db.close();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('ikon postingan wajib Font Awesome dari daftar', async () => {
+  for (const icon of ['🤖', 'fa:tidak-ada', '<svg onload=alert(1)>']) {
+    const r = await fetch(base + '/api/skills', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookieA, Origin: base },
+      body: JSON.stringify({ icon, category: 'Coding', title: 'Ikon salah', description: 'deskripsi valid', content: 'isi skill valid panjang' }),
+    });
+    assert.equal(r.status, 400, `ikon ${icon} harus ditolak`);
+  }
+});
+
+test('frontend: pagination 10, kategori bebas, favorit basi dibersihkan', async () => {
+  const home = await (await fetch(base + '/')).text();
+  assert.match(home, /const PAGE_SIZE = 10/);
+  assert.match(home, /pageNext/);
+  assert.doesNotMatch(home, /list="catList"/); // kategori tidak dikunci datalist
+  assert.match(home, /const alive = favs\.filter/); // badge love produk terhapus dibersihkan
+  assert.match(home, /POST_ICONS/);
 });

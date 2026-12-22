@@ -24,6 +24,8 @@ const SESSION_DAYS = 30;
 const MAX_BODY = 4.6 * 1024 * 1024; // cukup untuk gambar 3 MB dalam base64 + teks
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const UPLOAD_LIMIT_PER_DAY = 20;
+// Ikon postingan wajib Font Awesome dari daftar ini (disimpan sebagai "fa:<nama>").
+const POST_ICONS = new Set(["wand-magic-sparkles", "pen", "mobile-screen", "chart-line", "comments", "code", "globe", "book-open", "file-lines", "palette", "clapperboard", "robot", "money-bill-wave", "heart-pulse", "scale-balanced", "bolt", "star", "camera", "music", "gamepad", "graduation-cap", "briefcase", "cart-shopping", "lightbulb"]);
 
 // Judul 8 skill contoh versi awal. Tidak di-seed lagi; daftar ini hanya untuk
 // membersihkan contoh lama dari database yang sudah terlanjur dibuat.
@@ -123,13 +125,16 @@ function parseImage(imageData) {
 function validateSkill(body) {
   const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const skill = {
-    icon: clean(body.icon, 16) || '✨',
+    icon: clean(body.icon, 40) || 'fa:wand-magic-sparkles',
     category: clean(body.category, 30),
     title: clean(body.title, 80),
     description: clean(body.description, 200),
     content: clean(body.content, 10000),
     externalUrl: clean(body.externalUrl, 500),
   };
+  if (!skill.icon.startsWith('fa:') || !POST_ICONS.has(skill.icon.slice(3))) {
+    return { error: 'Ikon postingan wajib dipilih dari ikon Font Awesome.' };
+  }
   if (skill.category.length < 2) return { error: 'Kategori minimal 2 karakter.' };
   if (skill.title.length < 3) return { error: 'Judul minimal 3 karakter.' };
   if (skill.description.length < 10) return { error: 'Deskripsi minimal 10 karakter.' };
